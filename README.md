@@ -40,7 +40,7 @@ See `EXT:picture/Configuration/TypoScript/setup.typoscript` for possible configu
 | lossless | Enable lossless compression for webp images. <br>_default: 0_ |
 | retina | Use custom or multiple multipliers for calculating retina image variants. <br>_default: <br>retina.2 = 2x<br>Only works in combination with `useRetina = 1` |
 | breakpoints | Use named breakpoints for easier markup of different image sizes for one picture element.<br>_default: empty_. |
-| lazyLoading | Use the `loading` attribute with images. See [Browser Native Lazy Loading by Default](https://b13.com/blog/lazy-loading-just-got-lazier-in-typo3-v10)<br>_default: {$types.content.image.lazyLoading}_ |
+| lazyLoading | Use the `loading` attribute with images. See [Browser Native Lazy Loading by Default](https://b13.com/knowledge/lazy-loading-just-got-lazier-in-typo3-v10?utm_source=picture&utm_medium=readme)<br>_default: {$types.content.image.lazyLoading}_ |
 
 ## Attributes
 
@@ -51,7 +51,7 @@ Our image ViewHelper mimics the Fluid Image ViewHelper, so it has all the same a
 * `fileExtension` to set a file extension (to force webp for example)
 * `alt` and `title`
 * `cropVariant`
-* `loading` to enable [browser native lazy loading by default](https://b13.com/blog/lazy-loading-just-got-lazier-in-typo3-v10).
+* `loading` to enable [browser native lazy loading by default](https://b13.com/knowledge/lazy-loading-just-got-lazier-in-typo3-v10?utm_source=picture&utm_medium=readme).
 
 ### useRetina
 If useRetina is set and not further specified in TypoScript setup, the corresponding `img` tag's or `source` tag’s
@@ -145,8 +145,10 @@ purposes, not meant for your production environment.
 
 ## Credits
 
-This extension was created by Andreas Hämmerl and David Steeb in 2019 for b13 GmbH, Stuttgart.
+Picture was created by Andreas Hämmerl and David Steeb and is maintained by
+[b13 GmbH](https://b13.com/?utm_source=picture&utm_medium=readme), Stuttgart, Germany.
 
-[Find more TYPO3 extensions we have developed](https://b13.com/useful-typo3-extensions-from-b13-to-you) that help us
-deliver value in client projects. As part of the way we work, we focus on testing and best practices ensuring long-term
-performance, reliability, and results in all our code. 
+[Find more TYPO3 extensions we have developed](https://b13.com/useful-typo3-extensions-from-b13-to-you?utm_source=picture&utm_medium=readme)
+that help us deliver value in client projects. As part of our work, we focus on
+testing and best practices to ensure long-term performance, reliability, and
+results in all our code.
