@@ -75,6 +75,12 @@ class ImageViewHelper extends AbstractTagBasedViewHelper
         );
 
         $this->registerArgument(
+            'addAvif',
+            'bool',
+            'Specifies if a picture element with an additional avif image should be rendered.'
+        );
+
+        $this->registerArgument(
             'addWebp',
             'bool',
             'Specifies if a picture element with an additional webp image should be rendered.'
@@ -149,6 +155,17 @@ class ImageViewHelper extends AbstractTagBasedViewHelper
         }
         $tag = $this->buildSingleTag('img', $this->arguments, $image);
         $imageTag = $tag->render();
+        // An avif source is only rendered if the image processor really created avif files.
+        $avifAdded = false;
+
+        // Add an avif source tag and activate nesting within a picture element only if no sources are set.
+        if ($this->pictureConfiguration->avifShouldBeAddedBeforeSrcset()) {
+            $tag = $this->addAvifImage($this->arguments, $image);
+            if ($tag !== null) {
+                $output[] = $tag->render();
+                $avifAdded = true;
+            }
+        }
 
         // Add a webp source tag and activate nesting within a picture element only if no sources are set.
         if ($this->pictureConfiguration->webpShouldBeAddedBeforeSrcset()) {
@@ -185,8 +202,28 @@ class ImageViewHelper extends AbstractTagBasedViewHelper
                     array_unshift($sourceOutputs, $tag->render());
                 }
 
+                // Build additional source with type avif in front of all other sources if attribute addAvif is set.
+                if ($type !== 'image/avif'
+                    && strtolower((string)($sourceConfiguration['fileExtension'] ?? '')) !== 'avif'
+                    && $this->pictureConfiguration->avifShouldBeAdded()
+                ) {
+                    $tag = $this->addAvifImage($sourceConfiguration, $imageSrc);
+                    if ($tag !== null) {
+                        array_unshift($sourceOutputs, $tag->render());
+                        $avifAdded = true;
+                    }
+                }
+
                 foreach ($sourceOutputs as $sourceOutput) {
                     $output[] = $sourceOutput;
+                }
+            }
+            // add an avif fallback for the default/non-sources image if addAvif is set
+            if ($this->pictureConfiguration->avifShouldBeAddedAfterSrcset()) {
+                $tag = $this->addAvifImage($this->arguments, $image);
+                if ($tag !== null) {
+                    $output[] = $tag->render();
+                    $avifAdded = true;
                 }
             }
             // add a webp fallback for the default/non-sources image if addWebp is set
@@ -198,7 +235,7 @@ class ImageViewHelper extends AbstractTagBasedViewHelper
 
         $output[] = $imageTag;
 
-        if ($this->pictureConfiguration->pictureTagShouldBeAdded()) {
+        if ($this->pictureConfiguration->pictureTagShouldBeAdded() || $avifAdded) {
             $output = $this->wrapWithPictureElement($output);
         }
 
@@ -257,8 +294,12 @@ class ImageViewHelper extends AbstractTagBasedViewHelper
     /**
      * Function to build a single image or source tag.
      */
-    protected function buildSingleTag(string $tagName, array $configuration, FileInterface $image): TagBuilder
-    {
+    protected function buildSingleTag(
+        string $tagName,
+        array $configuration,
+        FileInterface $image,
+        ?ProcessedFile $processedImage = null
+    ): TagBuilder {
         $tag = clone $this->tag;
         $tag->setTagName($tagName);
         $tag = $this->removeForbiddenAttributes($tag);
@@ -269,7 +310,8 @@ class ImageViewHelper extends AbstractTagBasedViewHelper
         // generate a single image uri as the src
         // or
         // set the default processed image (we might need the width and height of this image later on) and generate a single image uri as the src fallback
-        $processedImage = $this->applyProcessingInstructions($processingInstructions, $image);
+        // A processed image may be passed in if the caller already created it with the same configuration.
+        $processedImage ??= $this->applyProcessingInstructions($processingInstructions, $image);
         $imageUri = $this->imageService->getImageUri($processedImage, $this->arguments['absolute']);
 
         switch ($tagName) {
@@ -442,6 +484,29 @@ class ImageViewHelper extends AbstractTagBasedViewHelper
     }
 
     /**
+     * Function to add an avif element nested by a picture element.
+     *
+     * TYPO3 core (v13.3+) silently falls back to another file format if the image processor
+     * cannot write AVIF (e.g. GraphicsMagick or ImageMagick without AVIF support). In that case
+     * (and for SVG, GIF or AVIF originals) no source is returned, to avoid a source of type
+     * image/avif pointing to a non-avif file.
+     */
+    protected function addAvifImage(array $configuration, FileInterface $image): ?TagBuilder
+    {
+        if (!PictureConfiguration::avifCanBeAddedForFile($image)) {
+            return null;
+        }
+        $configuration['fileExtension'] = 'avif';
+        $processedImage = $this->applyProcessingInstructions($this->getProcessingInstructions($configuration, $image), $image);
+        if (strtolower($processedImage->getExtension()) !== 'avif') {
+            return null;
+        }
+        $tag = $this->buildSingleTag('source', $configuration, $image, $processedImage);
+        $tag->addAttribute('type', 'image/avif');
+        return $tag;
+    }
+
+    /**
      * Function to add a webp element nested by a picture element.
      */
     protected function addWebpImage(array $configuration, FileInterface $image): TagBuilder
@@ -555,6 +620,7 @@ class ImageViewHelper extends AbstractTagBasedViewHelper
      * Wrapper for creating a processed file. In case the target file extension
      * is webp, the source is not and lossless compression is enabled for webp,
      * add the corresponding encoding option to the processing instructions.
+     * For avif no parameters are added: TYPO3 core applies GFX/avif_quality itself.
      */
     protected function applyProcessingInstructions(array $processingInstructions, FileInterface $image): ProcessedFile
     {

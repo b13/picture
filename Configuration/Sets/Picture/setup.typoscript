@@ -1,4 +1,7 @@
 plugin.tx_picture {
+  # Default for adding of images as avif (TYPO3 v13.3+ and ImageMagick with AVIF support required).
+  addAvif = 0
+
   # Default for adding of images as webp.
   addWebp = 0
 

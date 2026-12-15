@@ -12,15 +12,19 @@ namespace B13\Picture\Domain\Model;
  * of the License, or any later version.
  */
 
+use TYPO3\CMS\Core\Information\Typo3Version;
 use TYPO3\CMS\Core\Resource\FileInterface;
 
 class PictureConfiguration
 {
     protected const LAZY_LOADING_VALUES = ['lazy', 'eager', 'auto'];
+    // Original file types for which no additional AVIF image is rendered (svg is excluded in general)
+    protected const AVIF_EXCLUDED_FILE_EXTENSIONS = ['avif', 'gif'];
 
     protected bool $useRetina = false;
     // 2x is default. Use multiple if retina is set in TypoScript settings.
     protected array $retinaSettings = [2 => '2x'];
+    protected bool $addAvif = false;
     protected bool $addWebp = false;
     protected bool $onlyWebp = false;
     protected bool $lossless = false;
@@ -38,6 +42,10 @@ class PictureConfiguration
         $this->arguments = $arguments;
         $fileExtension = $arguments['fileExtension'] ?? $image->getExtension();
         if ($image->getExtension() !== 'svg') {
+            $this->addAvif = (bool)($arguments['addAvif'] ?? $typoScriptSettings['addAvif'] ?? false)
+                && strtolower((string)$fileExtension) !== 'avif'
+                // AVIF processing is supported by TYPO3 core since v13.3
+                && (new Typo3Version())->getMajorVersion() >= 13;
             $this->addWebp = (bool)($fileExtension === 'webp' ? false : ($arguments['addWebp'] ?? $typoScriptSettings['addWebp'] ?? false));
             $this->onlyWebp = (bool)($fileExtension === 'webp' ? false : ($arguments['onlyWebp'] ?? $typoScriptSettings['onlyWebp'] ?? false));
             $this->useRetina = (bool)($arguments['useRetina'] ?? $typoScriptSettings['useRetina'] ?? false);
@@ -151,6 +159,31 @@ class PictureConfiguration
     public function sourcesShouldBeAdded(): bool
     {
         return $this->addSources;
+    }
+
+    /**
+     * Whether an additional AVIF source can be rendered for the given (source) file at all.
+     * Animated GIFs would lose their animation, AVIF files need no AVIF alternative.
+     */
+    public static function avifCanBeAddedForFile(FileInterface $image): bool
+    {
+        $extension = strtolower($image->getExtension());
+        return $extension !== 'svg' && !in_array($extension, self::AVIF_EXCLUDED_FILE_EXTENSIONS, true);
+    }
+
+    public function avifShouldBeAddedBeforeSrcset(): bool
+    {
+        return $this->addAvif && !$this->addSources;
+    }
+
+    public function avifShouldBeAddedAfterSrcset(): bool
+    {
+        return $this->addAvif && $this->addSources;
+    }
+
+    public function avifShouldBeAdded(): bool
+    {
+        return $this->addAvif;
     }
 
     public function webpShouldBeAddedBeforeSrcset(): bool

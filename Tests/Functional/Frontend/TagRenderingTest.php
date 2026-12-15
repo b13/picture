@@ -320,4 +320,29 @@ width="400" height="200" loading="lazy" />';
         $expected = '<img alt="Testimage 400px width" src="/typo3temp/assets/_processed_/a/2/csm_Picture_xxx.png" width="400" height="200" />';
         self::assertStringContainsString($expected, $this->anonymouseProcessdImage($body));
     }
+
+    #[Test]
+    public function svgWithAvifOptionRendersNoAvifSource(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/svg_with_avif_option.csv');
+        $response = $this->executeFrontendSubRequest(new InternalRequest('http://localhost/'));
+        $body = (string)$response->getBody();
+        self::assertStringNotContainsString('image/avif', $body);
+        self::assertStringNotContainsString('<picture', $body);
+        self::assertStringContainsString('Icons/Extension.svg"', $body);
+    }
+
+    #[Test]
+    public function svgAsSourceWithAvifOptionRendersNoAvifSourceForSvg(): void
+    {
+        // Independent of AVIF support: the svg source never gets an avif source, an avif source for
+        // the main image is only rendered if the image processor can write AVIF (see AvifTagRenderingTest).
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/svg_as_source_with_avif.csv');
+        $response = $this->executeFrontendSubRequest(new InternalRequest('http://localhost/'));
+        $body = (string)$response->getBody();
+        self::assertStringNotContainsString('media="(min-width: 1024px)" type="image/avif"', $body);
+        self::assertStringContainsString('<picture><source srcset="/typo3conf/ext/picture/Resources/Public/Icons/Extension.svg" media="(min-width: 1024px)" />', $body);
+        $expected = '<img alt="Testimage with svg source, with addAvif option" src="/typo3temp/assets/_processed_/a/2/csm_Picture_xxx.png" width="400" height="200" loading="lazy" /></picture>';
+        self::assertStringContainsString($expected, $this->anonymouseProcessdImage($body));
+    }
 }

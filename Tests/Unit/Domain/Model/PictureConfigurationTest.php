@@ -15,6 +15,7 @@ namespace B13\Picture\Tests\Unit\Domain\Model;
 use B13\Picture\Domain\Model\PictureConfiguration;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use TYPO3\CMS\Core\Information\Typo3Version;
 use TYPO3\CMS\Core\Resource\FileInterface;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 
@@ -47,6 +48,80 @@ class PictureConfigurationTest extends UnitTestCase
     {
         $subject = new PictureConfiguration(['loading' => 'eager'], ['lazyLoading' => 'lazy'], $this->getImage('png'));
         self::assertFalse($subject->lazyLoadingShouldBeAdded());
+    }
+
+    public static function avifCanBeAddedForFileDataProvider(): array
+    {
+        return [
+            'png' => ['png', true],
+            'jpg' => ['jpg', true],
+            'webp' => ['webp', true],
+            'svg' => ['svg', false],
+            'gif (animation)' => ['gif', false],
+            'avif' => ['avif', false],
+            'uppercase GIF' => ['GIF', false],
+        ];
+    }
+
+    #[DataProvider('avifCanBeAddedForFileDataProvider')]
+    #[Test]
+    public function avifCanBeAddedForFileExcludesSvgGifAndAvif(string $extension, bool $expected): void
+    {
+        self::assertSame($expected, PictureConfiguration::avifCanBeAddedForFile($this->getImage($extension)));
+    }
+
+    #[Test]
+    public function addAvifIsTakenFromArgumentsOrTypoScript(): void
+    {
+        $this->skipBeforeTypo3V13();
+        self::assertFalse((new PictureConfiguration([], [], $this->getImage('png')))->avifShouldBeAdded());
+        self::assertTrue((new PictureConfiguration(['addAvif' => true], [], $this->getImage('png')))->avifShouldBeAdded());
+        self::assertTrue((new PictureConfiguration([], ['addAvif' => '1'], $this->getImage('png')))->avifShouldBeAdded());
+        self::assertFalse((new PictureConfiguration(['addAvif' => false], ['addAvif' => '1'], $this->getImage('png')))->avifShouldBeAdded());
+    }
+
+    #[Test]
+    public function addAvifIsDisabledForSvgAndAvifImages(): void
+    {
+        self::assertFalse((new PictureConfiguration(['addAvif' => true], [], $this->getImage('svg')))->avifShouldBeAdded());
+        self::assertFalse((new PictureConfiguration(['addAvif' => true], [], $this->getImage('avif')))->avifShouldBeAdded());
+        self::assertFalse((new PictureConfiguration(['addAvif' => true, 'fileExtension' => 'avif'], [], $this->getImage('png')))->avifShouldBeAdded());
+        self::assertFalse((new PictureConfiguration(['addAvif' => true, 'fileExtension' => 'AVIF'], [], $this->getImage('png')))->avifShouldBeAdded());
+    }
+
+    #[Test]
+    public function avifIsAddedIndependentlyOfOnlyWebp(): void
+    {
+        $this->skipBeforeTypo3V13();
+        $subject = new PictureConfiguration(['addAvif' => true, 'addWebp' => true, 'onlyWebp' => true], [], $this->getImage('png'));
+        self::assertTrue($subject->avifShouldBeAdded());
+        self::assertTrue($subject->avifShouldBeAddedBeforeSrcset());
+        self::assertFalse($subject->webpShouldBeAdded());
+    }
+
+    #[Test]
+    public function avifIsAddedAfterSourcesIfSourcesAreGiven(): void
+    {
+        $this->skipBeforeTypo3V13();
+        $subject = new PictureConfiguration(['addAvif' => true, 'sources' => [['width' => 100]]], [], $this->getImage('png'));
+        self::assertFalse($subject->avifShouldBeAddedBeforeSrcset());
+        self::assertTrue($subject->avifShouldBeAddedAfterSrcset());
+    }
+
+    #[Test]
+    public function addAvifIsIgnoredBeforeTypo3V13(): void
+    {
+        if ((new Typo3Version())->getMajorVersion() >= 13) {
+            self::markTestSkipped('AVIF is supported by TYPO3 core since v13.3.');
+        }
+        self::assertFalse((new PictureConfiguration(['addAvif' => true], [], $this->getImage('png')))->avifShouldBeAdded());
+    }
+
+    protected function skipBeforeTypo3V13(): void
+    {
+        if ((new Typo3Version())->getMajorVersion() < 13) {
+            self::markTestSkipped('AVIF is supported by TYPO3 core since v13.3.');
+        }
     }
 
     protected function getImage(string $extension): FileInterface
