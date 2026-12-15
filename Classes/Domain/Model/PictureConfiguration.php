@@ -16,6 +16,8 @@ use TYPO3\CMS\Core\Resource\FileInterface;
 
 class PictureConfiguration
 {
+    protected const LAZY_LOADING_VALUES = ['lazy', 'eager', 'auto'];
+
     protected bool $useRetina = false;
     // 2x is default. Use multiple if retina is set in TypoScript settings.
     protected array $retinaSettings = [2 => '2x'];
@@ -59,9 +61,12 @@ class PictureConfiguration
         if (isset($arguments['pictureClass'])) {
             $this->pictureClass = $arguments['pictureClass'];
         }
-        if (!empty($typoScriptSettings['lazyLoading']) && !isset($arguments['loading'])) {
+        $lazyLoading = strtolower(trim((string)($typoScriptSettings['lazyLoading'] ?? '')));
+        // Ignore anything but valid values, e.g. an unresolved "{$styles.content.image.lazyLoading}"
+        // constant reference, which TypoScript keeps as literal string if the constant is not defined.
+        if (in_array($lazyLoading, self::LAZY_LOADING_VALUES, true) && !isset($arguments['loading'])) {
             $this->addLazyLoading = true;
-            $this->lazyLoading = (string)$typoScriptSettings['lazyLoading'];
+            $this->lazyLoading = $lazyLoading;
         }
     }
 

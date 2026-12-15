@@ -307,4 +307,17 @@ width="400" height="200" loading="lazy" />';
         $expected = 'loading="eager"';
         self::assertStringContainsString($this->anonymouseProcessdImage($expected), $this->anonymouseProcessdImage($body));
     }
+
+    #[Test]
+    public function unresolvedLazyLoadingConstantIsNotRendered(): void
+    {
+        // No "styles.content.image.lazyLoading" constant (e.g. no fluid_styled_content):
+        // TypoScript keeps the unresolved "{$...}" reference as literal value.
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/simple_image_without_lazy_loading_constant.csv');
+        $response = $this->executeFrontendSubRequest(new InternalRequest('http://localhost/'));
+        $body = (string)$response->getBody();
+        self::assertStringNotContainsString('loading=', $body);
+        $expected = '<img alt="Testimage 400px width" src="/typo3temp/assets/_processed_/a/2/csm_Picture_xxx.png" width="400" height="200" />';
+        self::assertStringContainsString($expected, $this->anonymouseProcessdImage($body));
+    }
 }

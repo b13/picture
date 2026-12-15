@@ -40,7 +40,7 @@ See `EXT:picture/Configuration/TypoScript/setup.typoscript` for possible configu
 | lossless | Enable lossless compression for webp images. <br>_default: 0_ |
 | retina | Use custom or multiple multipliers for calculating retina image variants. <br>_default: <br>retina.2 = 2x<br>Only works in combination with `useRetina = 1` |
 | breakpoints | Use named breakpoints for easier markup of different image sizes for one picture element.<br>_default: empty_. |
-| lazyLoading | Use the `loading` attribute with images. See [Browser Native Lazy Loading by Default](https://b13.com/knowledge/lazy-loading-just-got-lazier-in-typo3-v10?utm_source=readme&utm_medium=referral&utm_campaign=picture)<br>_default: {$types.content.image.lazyLoading}_ |
+| lazyLoading | Use the `loading` attribute with images. See [Browser Native Lazy Loading by Default](https://b13.com/knowledge/lazy-loading-just-got-lazier-in-typo3-v10?utm_source=readme&utm_medium=referral&utm_campaign=picture) and [lazyLoading](#lazyloading) below.<br>_default: {$styles.content.image.lazyLoading}_ |
 
 ## Attributes
 
@@ -129,6 +129,19 @@ breakpoints {
     lg = 1280
 }
 ```
+
+### lazyLoading
+By default `lazyLoading` uses the constant `styles.content.image.lazyLoading` of Fluid Styled Content, so the
+ViewHelper renders the same `loading` attribute as the content elements of your site. Only the values `lazy`, `eager`
+and `auto` are used, anything else is ignored and no `loading` attribute is added. This also applies if Fluid Styled
+Content is not installed: the constant is not defined then, and TypoScript keeps the unresolved reference
+`{$styles.content.image.lazyLoading}` as literal value. In this case set the value directly:
+
+```
+plugin.tx_picture.lazyLoading = lazy
+```
+
+A `loading` attribute given in the template always takes precedence over the TypoScript setting.
 
 ## Test rendering for demonstration purposes
 You can include a test configuration to see the ViewHelper in your test instance frontend in action:

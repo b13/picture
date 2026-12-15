@@ -27,6 +27,9 @@ plugin.tx_picture {
   #   lg = 1280
   # }
 
-  # We use the same lazyLoading setting as is the default for the website
+  # We use the same lazyLoading setting as is the default for the website (constant of fluid_styled_content).
+  # Valid values are "lazy", "eager" and "auto". Any other value - e.g. the unresolved constant reference
+  # if fluid_styled_content is not used - is ignored and no loading attribute is rendered.
+  # Without fluid_styled_content set a value directly, e.g. lazyLoading = lazy
   lazyLoading = {$styles.content.image.lazyLoading}
 }
