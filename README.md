@@ -83,7 +83,8 @@ image. Avif sources are always rendered first, followed by webp sources and the 
 </picture>
 ```
 
-No avif source is rendered for SVG, GIF (animations would get lost) and avif images.
+No avif source is rendered for SVG, GIF and WebP (animations would get lost, TYPO3 only processes
+the first frame) and avif images.
 
 Requirements and things to consider:
 * TYPO3 v13.3 or later, the option is ignored with TYPO3 v12.

@@ -55,17 +55,18 @@ class PictureConfigurationTest extends UnitTestCase
         return [
             'png' => ['png', true],
             'jpg' => ['jpg', true],
-            'webp' => ['webp', true],
+            'webp (animation)' => ['webp', false],
             'svg' => ['svg', false],
             'gif (animation)' => ['gif', false],
             'avif' => ['avif', false],
             'uppercase GIF' => ['GIF', false],
+            'uppercase WEBP' => ['WEBP', false],
         ];
     }
 
     #[DataProvider('avifCanBeAddedForFileDataProvider')]
     #[Test]
-    public function avifCanBeAddedForFileExcludesSvgGifAndAvif(string $extension, bool $expected): void
+    public function avifCanBeAddedForFileExcludesSvgGifWebpAndAvif(string $extension, bool $expected): void
     {
         self::assertSame($expected, PictureConfiguration::avifCanBeAddedForFile($this->getImage($extension)));
     }

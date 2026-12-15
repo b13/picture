@@ -488,7 +488,7 @@ class ImageViewHelper extends AbstractTagBasedViewHelper
      *
      * TYPO3 core (v13.3+) silently falls back to another file format if the image processor
      * cannot write AVIF (e.g. GraphicsMagick or ImageMagick without AVIF support). In that case
-     * (and for SVG, GIF or AVIF originals) no source is returned, to avoid a source of type
+     * (and for SVG, GIF, WebP or AVIF originals) no source is returned, to avoid a source of type
      * image/avif pointing to a non-avif file.
      */
     protected function addAvifImage(array $configuration, FileInterface $image): ?TagBuilder

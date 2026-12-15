@@ -19,7 +19,7 @@ class PictureConfiguration
 {
     protected const LAZY_LOADING_VALUES = ['lazy', 'eager', 'auto'];
     // Original file types for which no additional AVIF image is rendered (svg is excluded in general)
-    protected const AVIF_EXCLUDED_FILE_EXTENSIONS = ['avif', 'gif'];
+    protected const AVIF_EXCLUDED_FILE_EXTENSIONS = ['avif', 'gif', 'webp'];
 
     protected bool $useRetina = false;
     // 2x is default. Use multiple if retina is set in TypoScript settings.
@@ -163,7 +163,8 @@ class PictureConfiguration
 
     /**
      * Whether an additional AVIF source can be rendered for the given (source) file at all.
-     * Animated GIFs would lose their animation, AVIF files need no AVIF alternative.
+     * GIF and WebP files may be animated: TYPO3 processes only their first frame, so the
+     * animation would get lost. AVIF files need no AVIF alternative.
      */
     public static function avifCanBeAddedForFile(FileInterface $image): bool
     {
