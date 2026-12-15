@@ -91,14 +91,15 @@ Requirements and things to consider:
 * ImageMagick with AVIF write support (libheif with an AV1 encoder, `convert -list format` must show `AVIF` with
   `rw`). GraphicsMagick cannot write AVIF files. `avif` must be part of `$GLOBALS['TYPO3_CONF_VARS']['GFX']['imagefile_ext']`
   (TYPO3 default).
-* If the image processor cannot create AVIF files, TYPO3 silently falls back to another file format. Picture detects
-  this and skips the avif source, so no broken markup is rendered.
-* TYPO3 checks the AVIF support of the image processor when it processes an image, i.e. only when a processed file is
-  created. A fallback file is stored permanently in `sys_file_processedfile` and reused on later requests. If you add
+* Picture checks up front whether AVIF files can be written (`avif` in `imagefile_ext` and an image processor with
+  AVIF write support). If not, no avif source is rendered and no additional files are processed. This also works with
+  deferred image processing (e.g. EXT:deferred_image_processing), where the processed file only exists after the
+  first request of the image.
+* If the image processor still falls back to another file format, Picture detects this and skips the avif source, so
+  no broken markup is rendered.
+* A fallback file is stored permanently in `sys_file_processedfile` and reused on later requests. If you add
   AVIF support later (e.g. an AV1 encoder plugin for libheif), clear the processed files (Admin Tools > Maintenance >
   Remove Temporary Assets > `_processed_`) before avif sources appear. Flushing the caches is not sufficient.
-* On hosts without AVIF support, `addAvif` still creates one additional (fallback) processed file per source, which is
-  never rendered. Keep the option disabled there.
 * The quality is set via `$GLOBALS['TYPO3_CONF_VARS']['GFX']['avif_quality']` (TYPO3 default: 85). The `lossless`
   option only applies to webp images.
 * Each image gets additional processed files: one per variant and retina multiplier for every source. Encoding avif

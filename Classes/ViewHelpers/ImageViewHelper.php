@@ -14,6 +14,8 @@ namespace B13\Picture\ViewHelpers;
 
 use B13\Picture\Domain\Model\PictureConfiguration;
 use Psr\Http\Message\ServerRequestInterface;
+use TYPO3\CMS\Core\Cache\CacheManager;
+use TYPO3\CMS\Core\Imaging\GraphicalFunctions;
 use TYPO3\CMS\Core\Imaging\ImageManipulation\CropVariantCollection;
 use TYPO3\CMS\Core\Information\Typo3Version;
 use TYPO3\CMS\Core\Resource\FileInterface;
@@ -490,10 +492,14 @@ class ImageViewHelper extends AbstractTagBasedViewHelper
      * cannot write AVIF (e.g. GraphicsMagick or ImageMagick without AVIF support). In that case
      * (and for SVG, GIF, WebP or AVIF originals) no source is returned, to avoid a source of type
      * image/avif pointing to a non-avif file.
+     *
+     * Image processing may be deferred to the first request of the image (e.g. by
+     * EXT:deferred_image_processing). The file extension of the processed image is not
+     * reliable then, so the AVIF support of the system is checked up front as well.
      */
     protected function addAvifImage(array $configuration, FileInterface $image): ?TagBuilder
     {
-        if (!PictureConfiguration::avifCanBeAddedForFile($image)) {
+        if (!PictureConfiguration::avifCanBeAddedForFile($image) || !$this->avifCanBeWritten()) {
             return null;
         }
         $configuration['fileExtension'] = 'avif';
@@ -504,6 +510,27 @@ class ImageViewHelper extends AbstractTagBasedViewHelper
         $tag = $this->buildSingleTag('source', $configuration, $image, $processedImage);
         $tag->addAttribute('type', 'image/avif');
         return $tag;
+    }
+
+    /**
+     * AVIF files can only be written if "avif" is an allowed image file extension and the
+     * image processor can write AVIF (ImageMagick with AVIF support, not GraphicsMagick).
+     * The result is cached for the current request, as the check calls the image processor.
+     */
+    protected function avifCanBeWritten(): bool
+    {
+        $cache = GeneralUtility::makeInstance(CacheManager::class)->getCache('runtime');
+        $cacheIdentifier = 'b13-picture-avif-can-be-written';
+        if ($cache->has($cacheIdentifier)) {
+            return (bool)$cache->get($cacheIdentifier);
+        }
+        $imageFileExtensions = GeneralUtility::trimExplode(',', strtolower((string)($GLOBALS['TYPO3_CONF_VARS']['GFX']['imagefile_ext'] ?? '')), true);
+        $graphicalFunctions = GeneralUtility::makeInstance(GraphicalFunctions::class);
+        $canBeWritten = in_array('avif', $imageFileExtensions, true)
+            && method_exists($graphicalFunctions, 'avifSupportAvailable')
+            && $graphicalFunctions->avifSupportAvailable();
+        $cache->set($cacheIdentifier, $canBeWritten);
+        return $canBeWritten;
     }
 
     /**
