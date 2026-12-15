@@ -345,4 +345,18 @@ width="400" height="200" loading="lazy" />';
         $expected = '<img alt="Testimage with svg source, with addAvif option" src="/typo3temp/assets/_processed_/a/2/csm_Picture_xxx.png" width="400" height="200" loading="lazy" /></picture>';
         self::assertStringContainsString($expected, $this->anonymouseProcessdImage($body));
     }
+
+    #[Test]
+    public function svgWithSourcesRendersPictureWithSources(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/svg_with_sources.csv');
+        $response = $this->executeFrontendSubRequest(new InternalRequest('http://localhost/'));
+        $body = (string)$response->getBody();
+        // no avif, webp or retina variants for svg images, but the sources are rendered
+        self::assertStringNotContainsString('image/avif', $body);
+        self::assertStringNotContainsString('image/webp', $body);
+        self::assertStringNotContainsString(' 2x', $body);
+        $expected = '<picture><source srcset="/typo3temp/assets/_processed_/a/2/csm_Picture_xxx.png" media="(min-width: 1024px)" /><img alt="Svg with a png source for larger screens" src="/typo3conf/ext/picture/Resources/Public/Icons/Extension.svg" width="64" height="64" loading="lazy" /></picture>';
+        self::assertStringContainsString($expected, $this->anonymouseProcessdImage($body));
+    }
 }

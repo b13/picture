@@ -53,18 +53,20 @@ class PictureConfiguration
                 $this->retinaSettings = $typoScriptSettings['retina.'];
             }
             $this->lossless = (bool)($arguments['lossless'] ?? $typoScriptSettings['lossless'] ?? false);
-            if (isset($typoScriptSettings['breakpoints.'])) {
-                $this->addBreakpoints = true;
-                $this->breakpoints = $typoScriptSettings['breakpoints.'];
-            }
-            if (isset($arguments['sources'])) {
-                $this->sources = $arguments['sources'];
-                $this->addSources = true;
-            }
             // do not add retina images for elements with variants (the browser should select the best-sized image)
             if (!empty($arguments['sizes'])) {
                 $this->useRetina = false;
             }
+        }
+        // Sources are rendered for SVG images as well, e.g. a different SVG per breakpoint.
+        // Other file formats and retina variants are not added for SVG images.
+        if (isset($typoScriptSettings['breakpoints.'])) {
+            $this->addBreakpoints = true;
+            $this->breakpoints = $typoScriptSettings['breakpoints.'];
+        }
+        if (isset($arguments['sources'])) {
+            $this->sources = $arguments['sources'];
+            $this->addSources = true;
         }
         if (isset($arguments['pictureClass'])) {
             $this->pictureClass = $arguments['pictureClass'];

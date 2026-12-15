@@ -136,6 +136,9 @@ sources="{
 }"
 ```
 
+Sources are rendered for SVG images, too, e.g. to show a different SVG on small screens. For SVG images, no avif,
+webp or retina variants are added, an SVG is sharp at every size anyway.
+
 ### pictureClass
 Add a CSS class used for the `picture` element (if rendered using `<picture>`).
 
