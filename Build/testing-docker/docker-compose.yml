@@ -5,7 +5,7 @@ services:
       - /dev/shm:rw,nosuid,nodev,noexec,relatime
 
   mariadb10:
-    image: mariadb:10
+    image: mariadb:10.11
     environment:
       MYSQL_ROOT_PASSWORD: funcp
     tmpfs:
