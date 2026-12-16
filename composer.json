@@ -3,6 +3,12 @@
   "type": "typo3-cms-extension",
   "description": "Picture: Extended Image ViewHelper - Improved TYPO3 image ViewHelper creating picture elements with support for sizes, sources, additional image formats, etc.",
   "license": ["GPL-2.0-or-later"],
+  "homepage": "https://b13.com/typo3-extensions/picture?utm_source=packagist&utm_medium=referral&utm_campaign=picture",
+  "support": {
+    "docs": "https://b13.com/typo3-extensions/picture/documentation?utm_source=packagist&utm_medium=referral&utm_campaign=picture",
+    "issues": "https://github.com/b13/picture/issues",
+    "source": "https://github.com/b13/picture"
+  },
   "extra": {
     "typo3/cms": {
       "extension-key": "picture",
